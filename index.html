@@ -103,7 +103,7 @@ margin-bottom:25px;
 display:grid;
 
 grid-template-columns:
-repeat(5,1fr);
+repeat(4,1fr);
 
 gap:15px;
 
@@ -265,12 +265,13 @@ Logout
 </div>
 
 <div class="main">
-
 <div class="header">
-
-<h1>Approved Leave History</h1>
-
+    <h1>Approved Leave History</h1>
 </div>
+
+
+<br>
+
 
 <div class="filter-card">
 
@@ -279,47 +280,23 @@ type="text"
 id="searchBox"
 placeholder="Search Employee">
 
-<select id="departmentFilter">
-
-<option value="">
-All Departments
-</option>
-
-</select>
 
 <select id="leaveTypeFilter">
+<option value="">All Leave Types</option>
 
-<option value="">
-All Leave Types
-</option>
+<option value="Vacation Leave">Vacation Leave</option>
 
-<option>
-Vacation Leave
-</option>
+<option value="Sick Leave">Sick Leave</option>
 
-<option>
-Sick Leave
-</option>
+<option value="Emergency Leave">Emergency Leave</option>
 
-<option>
-Emergency Leave
-</option>
+<option value="Birthday Leave">Birthday Leave</option>
 
-<option>
-Birthday Leave
-</option>
+<option value="Maternity Leave">Maternity Leave</option>
 
-<option>
-Maternity Leave
-</option>
+<option value="Paternity Leave">Paternity Leave</option>
 
-<option>
-Paternity Leave
-</option>
-
-<option>
-Study Leave
-</option>
+<option value="Study Leave">Study Leave</option>
 
 </select>
 
@@ -344,7 +321,7 @@ All Months
 
 </select>
 
-<button onclick="loadLeaves()">
+<button onclick="loadHistory()">
 
 Refresh
 
@@ -401,7 +378,141 @@ Loading...
 </div>
 
 <!-- PART 2 JAVASCRIPT GOES HERE -->
+<script>
 
+const SUPABASE_URL = "https://tuihpvykuqbqnfyfepql.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR1aWhwdnlrdXFicW5meWZlcHFsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE3Mjg4OTcsImV4cCI6MjA5NzMwNDg5N30.HZKS8CgFLjkZ-Bx2AIjFjurH3IsKjvf37Ft852CzJsQ";
+
+const db = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_ANON_KEY
+);
+
+// More functions will go here
+async function loadHistory(){
+
+    const table =
+    document.getElementById("leaveTable");
+
+    table.innerHTML =
+    "<tr><td colspan='8'>Loading...</td></tr>";
+
+    let query =
+    db
+    .from("employee_leaves")
+    .select("*")
+    .eq("status","Approved")
+    .order("approved_date",{ascending:false});
+
+    const employee =
+    document.getElementById("searchBox").value.trim();
+
+    if(employee !== ""){
+
+        query =
+        query.ilike(
+            "employee_name",
+            "%" + employee + "%"
+        );
+
+    }
+
+    const leaveType =
+document.getElementById("leaveTypeFilter").value;
+
+if(leaveType !== ""){
+
+    query =
+    query.eq("leave_type", leaveType);
+
+}
+
+const month =
+document.getElementById("monthFilter").value;
+
+if(month !== ""){
+
+    query =
+    query.like("date_from","____-" + month + "-%");
+
+}
+    const { data, error } =
+    await query;
+
+    if(error){
+
+        table.innerHTML = `
+        <tr>
+        <td colspan="8">
+        ${error.message}
+        </td>
+        </tr>`;
+
+        return;
+
+    }
+
+    if(data.length===0){
+
+        table.innerHTML=`
+        <tr>
+        <td colspan="8">
+        No approved leave found.
+        </td>
+        </tr>`;
+
+        return;
+
+    }
+
+    table.innerHTML="";
+
+    data.forEach(leave=>{
+
+        table.innerHTML += `
+
+        <tr>
+
+        <td>${leave.employee_name}</td>
+
+        <td>${leave.department}</td>
+
+        <td>${leave.leave_type}</td>
+
+        <td>${leave.date_from}</td>
+
+        <td>${leave.date_to}</td>
+
+        <td>${leave.total_days}</td>
+
+        <td>${leave.approved_by || "-"}</td>
+
+        <td>
+        <span class="status">
+        Approved
+        </span>
+        </td>
+
+        </tr>
+
+        `;
+
+    });
+
+}
+  document.addEventListener("DOMContentLoaded", () => {
+    loadHistory();
+});
+  document.getElementById("searchBox")
+.addEventListener("input", loadHistory);
+
+document.getElementById("leaveTypeFilter")
+.addEventListener("change", loadHistory);
+
+document.getElementById("monthFilter")
+.addEventListener("change", loadHistory);
+</script>
 </body>
 
 </html>
+
